@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package task;
+
+option go_package = "taskService/task";
+
+import "api.proto";
+import "common.proto";
+// 任务信息（对应 serializer.Task）
+
+// 单任务响应（对应 serializer.Response，Data 为单个 Task）
+message TaskResponse {
+  int32 status = 1;
+  Task task = 2;
+  string msg = 3;
+  string error = 4;
+}
+
+// 任务列表数据
+message TaskListData {
+  repeated Task tasks = 1;
+  int32 total = 2;
+}
+
+// 任务列表响应（对应 serializer.Response，Data 为 TaskListData）
+message TaskListResponse {
+  int32 status = 1;
+  TaskListData data = 2;
+  string msg = 3;
+  string error = 4;
+}
+
+// 批量操作响应（对应 serializer.Response，Data 为 {total: int}）
+message BatchTaskResponse {
+  int32 status = 1;
+  int32 total = 2;
+  string msg = 3;
+  string error = 4;
+}
+
+// 创建任务请求 POST /api/v1/task
+message CreateTaskRequest {
+  string title = 1;
+  string content = 2;
+}
+
+// 任务 ID 请求（路径参数 :id）
+message TaskIdRequest {
+  uint32 id = 1 [(api.path) = "id"];
+}
+
+// 分页请求（PageNum / PageSize 通过 query 传递）
+message ListTaskRequest {
+  int32 page_num = 1;
+  int32 page_size = 2;
+}
+
+// 搜索任务请求（继承分页 + info 字段）
+message SearchTaskRequest {
+  string info = 1;
+  int32 page_num = 2;
+  int32 page_size = 3;
+}
+
+service TaskService {
+  // 创建任务 POST /api/v1/task
+  rpc CreateTask(CreateTaskRequest) returns (TaskResponse) {
+    option (api.post) = "/api/v1/task";
+  }
+
+  // 查看任务 GET /api/v1/task/:id
+  rpc ShowTask(TaskIdRequest) returns (TaskResponse) {
+    option (api.get) = "/api/v1/task/:id";
+  }
+
+  // 完成任务 PUT /api/v1/task/complete/:id
+  rpc CompleteTask(TaskIdRequest) returns (TaskResponse) {
+    option (api.put) = "/api/v1/task/complete/:id";
+  }
+
+  // 待办任务 PUT /api/v1/task/pending/:id
+  rpc PendingTask(TaskIdRequest) returns (TaskResponse) {
+    option (api.put) = "/api/v1/task/pending/:id";
+  }
+
+  // 删除任务 DELETE /api/v1/task/delete/:id
+  rpc DeleteTask(TaskIdRequest) returns (TaskResponse) {
+    option (api.delete) = "/api/v1/task/delete/:id";
+  }
+
+  // 任务列表 GET /api/v1/tasks
+  rpc ListTask(ListTaskRequest) returns (TaskListResponse) {
+    option (api.get) = "/api/v1/tasks";
+  }
+
+  // 已完成任务 GET /api/v1/tasks/completed
+  rpc ShowCompletedTasks(ListTaskRequest) returns (TaskListResponse) {
+    option (api.get) = "/api/v1/tasks/completed";
+  }
+
+  // 待办任务 GET /api/v1/tasks/pending
+  rpc ShowPendingTasks(ListTaskRequest) returns (TaskListResponse) {
+    option (api.get) = "/api/v1/tasks/pending";
+  }
+
+  // 全部完成 PUT /api/v1/tasks/AllComplete
+  rpc CompleteTasks(ListTaskRequest) returns (BatchTaskResponse) {
+    option (api.put) = "/api/v1/tasks/AllComplete";
+  }
+
+  // 全部待办 PUT /api/v1/tasks/AllPending
+  rpc PendingTasks(ListTaskRequest) returns (BatchTaskResponse) {
+    option (api.put) = "/api/v1/tasks/AllPending";
+  }
+
+  // 删除所有已完成 DELETE /api/v1/tasks/AllCompletedDelete
+  rpc DeleteCompletedTasks(ListTaskRequest) returns (BatchTaskResponse) {
+    option (api.delete) = "/api/v1/tasks/AllCompletedDelete";
+  }
+
+  // 删除所有待办 DELETE /api/v1/tasks/AllPendingDelete
+  rpc DeletePendingTasks(ListTaskRequest) returns (BatchTaskResponse) {
+    option (api.delete) = "/api/v1/tasks/AllPendingDelete";
+  }
+
+  // 搜索任务 GET /api/v1/tasks/search
+  rpc SearchTasks(SearchTaskRequest) returns (TaskListResponse) {
+    option (api.get) = "/api/v1/tasks/search";
+  }
+}

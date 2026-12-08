@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package user;
+
+option go_package = "userService/user";
+
+import "api.proto";
+
+// 用户信息
+message User {
+  uint32 id = 1;
+  string username = 2;
+}
+
+// 注册请求
+message UserRegisterRequest {
+  string username = 1;
+  string password = 2;
+}
+
+// 注册响应（对应 serializer.Response）
+message UserRegisterResponse {
+  int32 status = 1;
+  User data = 2;
+  string msg = 3;
+  string error = 4;
+}
+
+// 登录请求
+message UserLoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+// 登录响应（对应 jwt LoginResponse）
+message UserLoginResponse {
+  int32 code = 1;
+  string message = 2;
+  string token = 3;
+  uint64 user_id = 4;
+}
+
+service UserService {
+  // 用户注册 POST /api/v1/user/register
+  rpc UserRegister(UserRegisterRequest) returns (UserRegisterResponse) {
+    option (api.post) = "/api/v1/user/register" ;
+  }
+
+  // 用户登录 POST /api/v1/user/login
+  rpc UserLogin(UserLoginRequest) returns (UserLoginResponse) {
+    option (api.post) = "/api/v1/user/login";
+  }
+}

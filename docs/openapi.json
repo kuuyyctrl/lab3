@@ -1,0 +1,889 @@
+{
+  "components": {
+    "schemas": {
+      "Task": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "end_time": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "start_time": {
+            "type": "string"
+          },
+          "status": {
+            "description": "[FIX-ZERO] optional 让生成代码用指针承载，显式赋值后 0 值也能出现在 JSON 里，\n 避免被 json omitempty 省略；view 同理改为 optional。",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "view": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "User": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "task.BatchTaskResponse": {
+        "description": "批量操作响应（对应 serializer.Response，Data 为 {total: int}）",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.CreateTaskRequest": {
+        "description": "创建任务请求 POST /api/v1/task",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "task.ListTaskRequest": {
+        "description": "分页请求（PageNum / PageSize 通过 query 传递）",
+        "properties": {
+          "page_num": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "page_size": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.SearchTaskRequest": {
+        "description": "搜索任务请求（继承分页 + info 字段）",
+        "properties": {
+          "info": {
+            "type": "string"
+          },
+          "page_num": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "page_size": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.TaskIdRequest": {
+        "description": "任务 ID 请求（路径参数 :id）",
+        "properties": {
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.TaskListData": {
+        "description": "任务列表数据",
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.TaskListResponse": {
+        "description": "任务列表响应（对应 serializer.Response，Data 为 TaskListData）",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/task.TaskListData"
+          },
+          "error": {
+            "type": "string"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "task.TaskResponse": {
+        "description": "单任务响应（对应 serializer.Response，Data 为单个 Task）",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          }
+        },
+        "type": "object"
+      },
+      "user.User": {
+        "description": "用户信息",
+        "properties": {
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.UserLoginRequest": {
+        "description": "登录请求",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.UserLoginResponse": {
+        "description": "登录响应（对应 jwt LoginResponse）",
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "user_id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "user.UserRegisterRequest": {
+        "description": "注册请求",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.UserRegisterResponse": {
+        "description": "注册响应（对应 serializer.Response）",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/user.User"
+          },
+          "error": {
+            "type": "string"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "登录接口返回的 token，填写时无需手动加 Bearer 前缀（Swagger UI 会自动补）。",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "由 idl/*.proto 自动生成。修改 proto 后执行 go run ./cmd/apidoc 重新生成。",
+    "title": "Lab3 任务管理 API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/v1/task": {
+      "post": {
+        "description": "创建任务 POST /api/v1/task",
+        "operationId": "CreateTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/task.CreateTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "创建任务 POST /api/v1/task",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/task/complete/{id}": {
+      "put": {
+        "description": "完成任务 PUT /api/v1/task/complete/:id",
+        "operationId": "CompleteTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "完成任务 PUT /api/v1/task/complete/:id",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/task/delete/{id}": {
+      "delete": {
+        "description": "删除任务 DELETE /api/v1/task/delete/:id",
+        "operationId": "DeleteTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "删除任务 DELETE /api/v1/task/delete/:id",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/task/pending/{id}": {
+      "put": {
+        "description": "待办任务 PUT /api/v1/task/pending/:id",
+        "operationId": "PendingTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "待办任务 PUT /api/v1/task/pending/:id",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/task/{id}": {
+      "get": {
+        "description": "查看任务 GET /api/v1/task/:id",
+        "operationId": "ShowTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "查看任务 GET /api/v1/task/:id",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks": {
+      "get": {
+        "description": "任务列表 GET /api/v1/tasks",
+        "operationId": "ListTask",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskListResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "任务列表 GET /api/v1/tasks",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/AllComplete": {
+      "put": {
+        "description": "全部完成 PUT /api/v1/tasks/AllComplete",
+        "operationId": "CompleteTasks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/task.ListTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.BatchTaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "全部完成 PUT /api/v1/tasks/AllComplete",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/AllCompletedDelete": {
+      "delete": {
+        "description": "删除所有已完成 DELETE /api/v1/tasks/AllCompletedDelete",
+        "operationId": "DeleteCompletedTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.BatchTaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "删除所有已完成 DELETE /api/v1/tasks/AllCompletedDelete",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/AllPending": {
+      "put": {
+        "description": "全部待办 PUT /api/v1/tasks/AllPending",
+        "operationId": "PendingTasks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/task.ListTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.BatchTaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "全部待办 PUT /api/v1/tasks/AllPending",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/AllPendingDelete": {
+      "delete": {
+        "description": "删除所有待办 DELETE /api/v1/tasks/AllPendingDelete",
+        "operationId": "DeletePendingTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.BatchTaskResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "删除所有待办 DELETE /api/v1/tasks/AllPendingDelete",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/completed": {
+      "get": {
+        "description": "已完成任务 GET /api/v1/tasks/completed",
+        "operationId": "ShowCompletedTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskListResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "已完成任务 GET /api/v1/tasks/completed",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/pending": {
+      "get": {
+        "description": "待办任务 GET /api/v1/tasks/pending",
+        "operationId": "ShowPendingTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskListResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "待办任务 GET /api/v1/tasks/pending",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/tasks/search": {
+      "get": {
+        "description": "搜索任务 GET /api/v1/tasks/search",
+        "operationId": "SearchTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "info",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_num",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/task.TaskListResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "搜索任务 GET /api/v1/tasks/search",
+        "tags": [
+          "TaskService"
+        ]
+      }
+    },
+    "/api/v1/user/login": {
+      "post": {
+        "description": "用户登录 POST /api/v1/user/login",
+        "operationId": "UserLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/user.UserLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/user.UserLoginResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "summary": "用户登录 POST /api/v1/user/login",
+        "tags": [
+          "UserService"
+        ]
+      }
+    },
+    "/api/v1/user/register": {
+      "post": {
+        "description": "用户注册 POST /api/v1/user/register",
+        "operationId": "UserRegister",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/user.UserRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/user.UserRegisterResponse"
+                }
+              }
+            },
+            "description": "成功"
+          }
+        },
+        "summary": "用户注册 POST /api/v1/user/register",
+        "tags": [
+          "UserService"
+        ]
+      }
+    }
+  }
+}
