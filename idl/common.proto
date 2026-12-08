@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option go_package = "common";
+
+
+message User {
+  uint64 id = 1; // user id
+  string name = 2; // user name
+}
+
+message Task {
+  uint64 id = 1; // user id
+  User user = 2; // author information
+  string title = 3; // video title
+  string content = 4;
+  // [FIX-ZERO] optional 让生成代码用指针承载，显式赋值后 0 值也能出现在 JSON 里，
+  // 避免被 json omitempty 省略；view 同理改为 optional。
+  optional int32 status = 5;
+  optional uint32 view = 6;
+  string start_time = 7;
+  string end_time = 8;
+}
+
+
