@@ -46,3 +46,6 @@ Response {
   string error;
 }
 ```
+
+## 四、redis
+做了一半redis读优化，还没做写优化
