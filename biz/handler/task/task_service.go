@@ -4,12 +4,8 @@ package task
 
 import (
 	"context"
-	service "lab3/biz/service/task"
-	util "lab3/pkg/utils"
-
 	task "lab3/biz/model/taskService/task"
-
-	"lab3/pkg/utils"
+	service "lab3/biz/service/task"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
@@ -30,7 +26,11 @@ func CreateTask(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	cTask, err := taskService.Create(&req)
 	if err != nil {
-		c.JSON(consts.StatusOK, util.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
 		return
 	}
 	resp = &task.TaskResponse{
@@ -56,7 +56,11 @@ func ShowTask(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	sh_task, err := taskService.Show(&req)
 	if err != nil {
-		c.String(consts.StatusBadRequest, err.Error())
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
 		return
 	}
 	resp = &task.TaskResponse{
@@ -83,8 +87,9 @@ func CompleteTask(ctx context.Context, c *app.RequestContext) {
 	err = service.Complete(&req)
 	if err != nil {
 		c.JSON(consts.StatusOK, &task.TaskResponse{
-			Status: 200,
-			Msg:    err.Error(),
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
 		})
 		return
 	}
@@ -110,7 +115,11 @@ func PendingTask(ctx context.Context, c *app.RequestContext) {
 	service := service.NewTaskService(ctx, c)
 	err = service.Pending(&req)
 	if err != nil {
-		c.String(consts.StatusBadRequest, err.Error())
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
 		return
 	}
 	resp = &task.TaskResponse{
@@ -135,7 +144,11 @@ func DeleteTask(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	err = taskService.Delete(&req)
 	if err != nil {
-		c.JSON(consts.StatusBadRequest, utils.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
 		return
 	}
 	resp = &task.TaskResponse{
@@ -158,11 +171,20 @@ func ListTask(ctx context.Context, c *app.RequestContext) {
 
 	resp := new(task.TaskListResponse)
 	taskService := service.NewTaskService(ctx, c)
-	tasks, err := taskService.List(&req)
+	total, tasks, err := taskService.List(&req)
+	if err != nil {
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
+	}
 	resp = &task.TaskListResponse{
 		Status: 200,
 		Msg:    "success",
-		Data:   &task.TaskListData{Tasks: tasks},
+		Data: &task.TaskListData{Tasks: tasks,
+			Total: int32(total)},
 	}
 	c.JSON(consts.StatusOK, resp)
 }
@@ -180,11 +202,20 @@ func ShowCompletedTasks(ctx context.Context, c *app.RequestContext) {
 
 	resp := new(task.TaskListResponse)
 	taskService := service.NewTaskService(ctx, c)
-	tasks, err := taskService.ListCompleted(&req)
+	total, tasks, err := taskService.ListCompleted(&req)
+	if err != nil {
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
+	}
 	resp = &task.TaskListResponse{
 		Status: 200,
 		Msg:    "success",
-		Data:   &task.TaskListData{Tasks: tasks},
+		Data: &task.TaskListData{Tasks: tasks,
+			Total: int32(total)},
 	}
 	c.JSON(consts.StatusOK, resp)
 }
@@ -202,11 +233,20 @@ func ShowPendingTasks(ctx context.Context, c *app.RequestContext) {
 
 	resp := new(task.TaskListResponse)
 	taskService := service.NewTaskService(ctx, c)
-	tasks, err := taskService.ListPending(&req)
+	total, tasks, err := taskService.ListPending(&req)
+	if err != nil {
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
+	}
 	resp = &task.TaskListResponse{
 		Status: 200,
 		Msg:    "success",
-		Data:   &task.TaskListData{Tasks: tasks},
+		Data: &task.TaskListData{Tasks: tasks,
+			Total: int32(total)},
 	}
 	c.JSON(consts.StatusOK, resp)
 }
@@ -226,7 +266,12 @@ func CompleteTasks(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	total, err := taskService.CompleteAll(&req)
 	if err != nil {
-		c.JSON(consts.StatusOK, util.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
 	}
 	resp = &task.BatchTaskResponse{
 		Status: 200,
@@ -251,7 +296,12 @@ func PendingTasks(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	total, err := taskService.PendAll(&req)
 	if err != nil {
-		c.JSON(consts.StatusOK, util.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
 	}
 	resp = &task.BatchTaskResponse{
 		Status: 200,
@@ -276,7 +326,12 @@ func DeleteCompletedTasks(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	total, err := taskService.DeleteCompletedTasks(&req)
 	if err != nil {
-		c.JSON(consts.StatusOK, util.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
 	}
 	resp = &task.BatchTaskResponse{
 		Status: 200,
@@ -301,7 +356,12 @@ func DeletePendingTasks(ctx context.Context, c *app.RequestContext) {
 	taskService := service.NewTaskService(ctx, c)
 	total, err := taskService.DeletePendingTasks(&req)
 	if err != nil {
-		c.JSON(consts.StatusOK, util.BuildErrResp(err))
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
 	}
 	resp = &task.BatchTaskResponse{
 		Status: 200,
@@ -325,6 +385,14 @@ func SearchTasks(ctx context.Context, c *app.RequestContext) {
 	resp := new(task.TaskListResponse)
 	taskService := service.NewTaskService(ctx, c)
 	tasks, err := taskService.Search(&req)
+	if err != nil {
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 10000,
+			Msg:    "",
+			Error:  err.Error(),
+		})
+		return
+	}
 	resp = &task.TaskListResponse{
 		Status: 200,
 		Msg:    "success",

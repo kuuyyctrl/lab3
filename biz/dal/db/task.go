@@ -206,7 +206,7 @@ func DeleteTask(uid uint64, id uint64) error {
 	return nil
 }
 
-func ListTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
+func ListTasks(uid uint64, pagesize, pagenum int32) (int64, []*Task, error) {
 	rdTask := redis.Task{}
 	suid := strconv.Itoa(int(uid))
 	key := strings.Join([]string{suid, ta}, ":")
@@ -214,10 +214,10 @@ func ListTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
 	if !rdTask.CheckKey(key) {
 		var all []*Task
 		if err := DB.Where("uid = ?", uid).Find(&all).Error; err != nil {
-			return nil, err
+			return 0, nil, err
 		}
 		if len(all) == 0 {
-			return nil, nil
+			return 0, nil, nil
 		}
 		tids := make([]uint, 0, len(all))
 		for _, v := range all {
@@ -228,7 +228,7 @@ func ListTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
 
 	total := rdTask.GetCard(key)
 	if total == 0 {
-		return nil, nil
+		return 0, nil, nil
 	}
 	maxPage := int(math.Ceil(float64(total) / float64(pagesize)))
 	pn := int(pagenum)
@@ -243,7 +243,7 @@ func ListTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
 	end := start + int64(pagesize) - 1
 	ids, err := rdTask.GetTids(key, start, end)
 	if err != nil {
-		return nil, err
+		return total, nil, err
 	}
 
 	// 按 tid 读redis ，miss 回源 DB 并回填
@@ -284,62 +284,271 @@ func ListTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
 		})
 		tasks = append(tasks, &t)
 	}
-	return tasks, nil
+	return total, tasks, nil
 }
 
-func ListCompletedTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
-	var total int64
+func ListCompletedTasks(uid uint64, pagesize, pagenum int32) (int64, []*Task, error) {
+	rdTask := redis.Task{}
+	suid := strconv.Itoa(int(uid))
+	key := strings.Join([]string{suid, tc}, ":")
 	var tasks []*Task
-	err := DB.Model(&Task{}).Where("uid = ? AND status = 1", uid).Count(&total).Error
-	if err != nil {
-		return nil, err
+	if !rdTask.CheckKey(key) {
+		var all []*Task
+		if err := DB.Where("uid = ? AND status = 1", uid).Find(&all).Error; err != nil {
+			return 0, nil, err
+		}
+		if len(all) == 0 {
+			return 0, nil, nil
+		}
+		tids := make([]uint, 0, len(all))
+		for _, v := range all {
+			tids = append(tids, v.ID)
+		}
+		rdTask.AddTids(key, tids)
 	}
+	total := rdTask.GetCard(key)
 	if total == 0 {
-		return nil, fmt.Errorf("no tasks")
+		return 0, nil, nil
 	}
+	maxPage := int(math.Ceil(float64(total) / float64(pagesize)))
 	pn := int(pagenum)
-	if float64(pagenum) > math.Ceil(float64(total)/float64(pagesize)) {
-		pn = int(math.Ceil(float64(total) / float64(pagesize)))
+	if pn < 1 {
+		pn = 1
 	}
-	err = DB.Where("uid = ?", uid).Where("status = ?", 1).Offset((pn - 1) * int(pagesize)).Limit(int(pagesize)).Find(&tasks).Error
-	return tasks, err
+	if pn > maxPage {
+		pn = maxPage
+	}
+
+	start := int64((pn - 1) * int(pagesize))
+	end := start + int64(pagesize) - 1
+	ids, err := rdTask.GetTids(key, start, end)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	// 按 tid 读redis ，miss 回源 DB 并回填
+	tasks = make([]*Task, 0, len(ids))
+	for _, tid := range ids {
+		tkey := strings.Join([]string{suid, "task", strconv.Itoa(int(tid))}, ":")
+		if data, ok := rdTask.GetTask(tkey); ok && data != nil {
+			tasks = append(tasks, &Task{
+				Model: gorm.Model{
+					ID:        data.ID,
+					CreatedAt: data.CreatedAt,
+					UpdatedAt: data.UpdatedAt,
+				},
+				Uid:     data.Uid,
+				Title:   data.Title,
+				Content: data.Content,
+				Status:  data.Status,
+				View:    data.View,
+				EndTime: data.EndTime,
+			})
+			continue
+		}
+
+		var t Task
+		if err := DB.Where("id = ?", tid).First(&t).Error; err != nil {
+			continue
+		}
+		rdTask.AddTask(tkey, redis.TaskData{
+			ID:        t.ID,
+			Uid:       t.Uid,
+			Title:     t.Title,
+			Content:   t.Content,
+			Status:    t.Status,
+			View:      t.View,
+			CreatedAt: t.CreatedAt,
+			UpdatedAt: t.UpdatedAt,
+			EndTime:   t.EndTime,
+		})
+		tasks = append(tasks, &t)
+	}
+	return total, tasks, nil
+
 }
 
-func ListPendingTasks(uid uint64, pagesize, pagenum int32) ([]*Task, error) {
-	var total int64
+func ListPendingTasks(uid uint64, pagesize, pagenum int32) (int64, []*Task, error) {
+	rdTask := redis.Task{}
+	suid := strconv.Itoa(int(uid))
+	key := strings.Join([]string{suid, tp}, ":")
 	var tasks []*Task
-	err := DB.Model(&Task{}).Where("uid = ? AND status = 0", uid).Count(&total).Error
-	if err != nil {
-		return nil, err
+	if !rdTask.CheckKey(key) {
+		var all []*Task
+		if err := DB.Where("uid = ? AND status = 0", uid).Find(&all).Error; err != nil {
+			return 0, nil, err
+		}
+		if len(all) == 0 {
+			return 0, nil, nil
+		}
+		tids := make([]uint, 0, len(all))
+		for _, v := range all {
+			tids = append(tids, v.ID)
+		}
+		rdTask.AddTids(key, tids)
 	}
+	total := rdTask.GetCard(key)
 	if total == 0 {
-		return nil, fmt.Errorf("no tasks")
+		return 0, nil, nil
 	}
+	maxPage := int(math.Ceil(float64(total) / float64(pagesize)))
 	pn := int(pagenum)
-	if float64(pagenum) > math.Ceil(float64(total)/float64(pagesize)) {
-		pn = int(math.Ceil(float64(total) / float64(pagesize)))
+	if pn < 1 {
+		pn = 1
 	}
-	err = DB.Where("uid = ?", uid).Where("status = ?", 0).Offset((pn - 1) * int(pagesize)).Limit(int(pagesize)).Find(&tasks).Error
-	return tasks, err
+	if pn > maxPage {
+		pn = maxPage
+	}
+
+	start := int64((pn - 1) * int(pagesize))
+	end := start + int64(pagesize) - 1
+	ids, err := rdTask.GetTids(key, start, end)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	// 按 tid 读redis ，miss 回源 DB 并回填
+	tasks = make([]*Task, 0, len(ids))
+	for _, tid := range ids {
+		tkey := strings.Join([]string{suid, "task", strconv.Itoa(int(tid))}, ":")
+		if data, ok := rdTask.GetTask(tkey); ok && data != nil {
+			tasks = append(tasks, &Task{
+				Model: gorm.Model{
+					ID:        data.ID,
+					CreatedAt: data.CreatedAt,
+					UpdatedAt: data.UpdatedAt,
+				},
+				Uid:     data.Uid,
+				Title:   data.Title,
+				Content: data.Content,
+				Status:  data.Status,
+				View:    data.View,
+				EndTime: data.EndTime,
+			})
+			continue
+		}
+
+		var t Task
+		if err := DB.Where("id = ?", tid).First(&t).Error; err != nil {
+			continue
+		}
+		rdTask.AddTask(tkey, redis.TaskData{
+			ID:        t.ID,
+			Uid:       t.Uid,
+			Title:     t.Title,
+			Content:   t.Content,
+			Status:    t.Status,
+			View:      t.View,
+			CreatedAt: t.CreatedAt,
+			UpdatedAt: t.UpdatedAt,
+			EndTime:   t.EndTime,
+		})
+		tasks = append(tasks, &t)
+	}
+	return total, tasks, nil
+
 }
 
 func CompleteTasks(uid uint64) (int, error) {
-	result := DB.Model(&Task{}).Where("uid = ? AND status = 0", uid).UpdateColumn("status", 1)
+	var rdTask redis.Task
+	var tasks []*Task
+	suid := strconv.Itoa(int(uid))
+	key1 := strings.Join([]string{suid, tp}, ":")
+	key2 := strings.Join([]string{suid, tc}, ":")
+	// [FIX-BATCH] UpdateColumn 不会把行数据填充进 tasks，导致下面的 for 循环空转；
+	// 先查出受影响的任务再批量更新。
+	// result := DB.Model(&tasks).Where("uid = ? AND status = 0", uid).UpdateColumn("status", 1)
+	if err := DB.Where("uid = ? AND status = 0", uid).Find(&tasks).Error; err != nil {
+		return 0, err
+	}
+	// [FIX-ENDTIME] 与单个 CompleteTask 保持一致：完成时同时写入 end_time
+	// result := DB.Model(&Task{}).Where("uid = ? AND status = 0", uid).UpdateColumn("status", 1)
+	now := time.Now()
+	result := DB.Model(&Task{}).Where("uid = ? AND status = 0", uid).UpdateColumns(map[string]interface{}{
+		"status":   1,
+		"end_time": now,
+	})
+	rdTask.DelTask(key1)
+	rdTask.DelTask(key2)
+
+	for _, t := range tasks {
+		key3 := strings.Join([]string{suid, "task", strconv.Itoa(int(t.ID))}, ":")
+		// [FIX-ENDTIME] 详情缓存里有 status 和 end_time 两个字段要变，
+		// 与单个 CompleteTask 一样直接删掉让下次读从 DB 重建，避免 end_time 残留旧值
+		// if rdTask.CheckKey(key3) {
+		// 	rdTask.UpdateStatus(key3, 1)
+		// }
+		rdTask.DelTask(key3)
+	}
+
 	return int(result.RowsAffected), result.Error
 }
 
 func PendTasks(uid uint64) (int, error) {
+	var rdTask redis.Task
+	var tasks []*Task
+	suid := strconv.Itoa(int(uid))
+	key1 := strings.Join([]string{suid, tp}, ":")
+	key2 := strings.Join([]string{suid, tc}, ":")
+	// [FIX-BATCH] 同上：先查出受影响的任务，再批量更新，保证后面能遍历到 tasks
+	// result := DB.Model(&Task{}).Where("uid = ? AND status = 1", uid).UpdateColumn("status", 0)
+	if err := DB.Where("uid = ? AND status = 1", uid).Find(&tasks).Error; err != nil {
+		return 0, err
+	}
 	result := DB.Model(&Task{}).Where("uid = ? AND status = 1", uid).UpdateColumn("status", 0)
+	rdTask.DelTask(key1)
+	rdTask.DelTask(key2)
+
+	for _, t := range tasks {
+		key3 := strings.Join([]string{suid, "task", strconv.Itoa(int(t.ID))}, ":")
+		if rdTask.CheckKey(key3) {
+			rdTask.UpdateStatus(key3, 0)
+		}
+	}
 	return int(result.RowsAffected), result.Error
 }
 
 func DeleteCompletedTasks(uid uint64) (int, error) {
-	result := DB.Model(&Task{}).Where("uid = ? AND status = 1", uid).Delete(&Task{})
+	var rdTask redis.Task
+	var tasks []*Task
+	suid := strconv.Itoa(int(uid))
+	key2 := strings.Join([]string{suid, tc}, ":")
+	// [FIX-BATCH] 先查出待删除任务，再执行批量删除，才能拿到 tid 删详情缓存
+	// result := DB.Model(&tasks).Where("uid = ? AND status = 1", uid).Delete(&Task{})
+	if err := DB.Where("uid = ? AND status = 1", uid).Find(&tasks).Error; err != nil {
+		return 0, err
+	}
+	result := DB.Where("uid = ? AND status = 1", uid).Delete(&Task{})
+	rdTask.DelTask(key2)
+	// [FIX-ALL] 删除任务后同步清理 uid:task:all 集合，否则 ListTasks 总数和分页会包含已删任务
+	keyAll := strings.Join([]string{suid, ta}, ":")
+	for _, t := range tasks {
+		key3 := strings.Join([]string{suid, "task", strconv.Itoa(int(t.ID))}, ":")
+		rdTask.DelTask(key3)
+		rdTask.RemoveTid(keyAll, t.ID)
+	}
 	return int(result.RowsAffected), result.Error
 }
 
 func DeletePendingTasks(uid uint64) (int, error) {
-	result := DB.Model(&Task{}).Where("uid = ? AND status = 0", uid).Delete(&Task{})
+	var rdTask redis.Task
+	var tasks []*Task
+	suid := strconv.Itoa(int(uid))
+	key1 := strings.Join([]string{suid, tp}, ":")
+	// [FIX-BATCH] 同上：先查出待删除任务，再执行批量删除
+	// result := DB.Model(&tasks).Where("uid = ? AND status = 0", uid).Delete(&Task{})
+	if err := DB.Where("uid = ? AND status = 0", uid).Find(&tasks).Error; err != nil {
+		return 0, err
+	}
+	result := DB.Where("uid = ? AND status = 0", uid).Delete(&Task{})
+	rdTask.DelTask(key1)
+	// [FIX-ALL] 同上：同步清理 uid:task:all 集合
+	keyAll := strings.Join([]string{suid, ta}, ":")
+	for _, t := range tasks {
+		key3 := strings.Join([]string{suid, "task", strconv.Itoa(int(t.ID))}, ":")
+		rdTask.DelTask(key3)
+		rdTask.RemoveTid(keyAll, t.ID)
+	}
 	return int(result.RowsAffected), result.Error
 }
 

@@ -76,34 +76,34 @@ func (t *Task) Delete(req *task.TaskIdRequest) error {
 	return err
 }
 
-func (t *Task) List(req *task.ListTaskRequest) ([]*common.Task, error) {
+func (t *Task) List(req *task.ListTaskRequest) (int64, []*common.Task, error) {
 	pagenum, pagesize := util.PageFormat(req.PageNum, req.PageSize)
 	current_uid := t.c.GetUint64("current_uid")
-	dbTasks, err := db.ListTasks(current_uid, pagesize, pagenum)
+	total, dbTasks, err := db.ListTasks(current_uid, pagesize, pagenum)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
-	return util.BuildTasks(dbTasks), nil
+	return total, util.BuildTasks(dbTasks), nil
 }
 
-func (t *Task) ListCompleted(req *task.ListTaskRequest) ([]*common.Task, error) {
+func (t *Task) ListCompleted(req *task.ListTaskRequest) (int64, []*common.Task, error) {
 	pagenum, pagesize := util.PageFormat(req.PageNum, req.PageSize)
 	current_uid := t.c.GetUint64("current_uid")
-	dbTasks, err := db.ListCompletedTasks(current_uid, pagesize, pagenum)
+	total, dbTasks, err := db.ListCompletedTasks(current_uid, pagesize, pagenum)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
-	return util.BuildTasks(dbTasks), nil
+	return total, util.BuildTasks(dbTasks), nil
 }
 
-func (t *Task) ListPending(req *task.ListTaskRequest) ([]*common.Task, error) {
+func (t *Task) ListPending(req *task.ListTaskRequest) (int64, []*common.Task, error) {
 	pagenum, pagesize := util.PageFormat(req.PageNum, req.PageSize)
 	current_uid := t.c.GetUint64("current_uid")
-	dbTasks, err := db.ListPendingTasks(current_uid, pagesize, pagenum)
+	total, dbTasks, err := db.ListPendingTasks(current_uid, pagesize, pagenum)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
-	return util.BuildTasks(dbTasks), nil
+	return total, util.BuildTasks(dbTasks), nil
 }
 
 func (t *Task) CompleteAll(req *task.ListTaskRequest) (int, error) {
