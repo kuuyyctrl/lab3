@@ -70,7 +70,13 @@ func (t *Task) GetCard(key string) int64 {
 
 // GetTids 按 score 倒序取指定下标范围的 tid（Redis 下标从 0 开始）
 func (t *Task) GetTids(key string, start, stop int64) ([]uint, error) {
-	strs, err := RedisTask.ZRevRange(ctx, key, start, stop).Result()
+
+	strs, err := RedisTask.ZRangeArgs(ctx, redis.ZRangeArgs{
+		Key:   key,
+		Start: start,
+		Stop:  stop,
+		Rev:   true,
+	}).Result()
 	if err != nil {
 		return nil, err
 	}
