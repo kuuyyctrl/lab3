@@ -80,14 +80,16 @@ func CompleteTask(ctx context.Context, c *app.RequestContext) {
 
 	resp := new(task.TaskResponse)
 	service := service.NewTaskService(ctx, c)
-	cTask, err := service.Complete(&req)
+	err = service.Complete(&req)
 	if err != nil {
-		c.String(consts.StatusBadRequest, err.Error())
+		c.JSON(consts.StatusOK, &task.TaskResponse{
+			Status: 200,
+			Msg:    err.Error(),
+		})
 		return
 	}
 	resp = &task.TaskResponse{
 		Status: 200,
-		Task:   cTask,
 		Msg:    "success",
 	}
 	c.JSON(consts.StatusOK, resp)
@@ -106,14 +108,13 @@ func PendingTask(ctx context.Context, c *app.RequestContext) {
 
 	resp := new(task.TaskResponse)
 	service := service.NewTaskService(ctx, c)
-	cTask, err := service.Pending(&req)
+	err = service.Pending(&req)
 	if err != nil {
 		c.String(consts.StatusBadRequest, err.Error())
 		return
 	}
 	resp = &task.TaskResponse{
 		Status: 200,
-		Task:   cTask,
 		Msg:    "success",
 	}
 	c.JSON(consts.StatusOK, resp)

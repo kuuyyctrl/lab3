@@ -46,26 +46,26 @@ func (t *Task) Show(req *task.TaskIdRequest) (*common.Task, error) {
 	return util.BuildTask(dbtask), nil
 }
 
-func (t *Task) Complete(req *task.TaskIdRequest) (*common.Task, error) {
+func (t *Task) Complete(req *task.TaskIdRequest) error {
 	var id uint64
 	id, _ = strconv.ParseUint(t.c.Param("id"), 10, 64)
 	current_uid := t.c.GetUint64("current_uid")
-	dbtask, err := db.CompleteTask(current_uid, id)
+	err := db.CompleteTask(current_uid, id)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return util.BuildTask(dbtask), nil
+	return nil
 }
 
-func (t *Task) Pending(req *task.TaskIdRequest) (*common.Task, error) {
+func (t *Task) Pending(req *task.TaskIdRequest) error {
 	var id uint64
 	id, _ = strconv.ParseUint(t.c.Param("id"), 10, 64)
 	current_uid := t.c.GetUint64("current_uid")
-	dbtask, err := db.PendingTask(current_uid, id)
+	err := db.PendingTask(current_uid, id)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return util.BuildTask(dbtask), nil
+	return nil
 }
 
 func (t *Task) Delete(req *task.TaskIdRequest) error {
