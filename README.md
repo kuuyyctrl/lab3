@@ -1,7 +1,7 @@
 # lab3
 ## 一、项目设计
 采用三级架构 表示层(handle)+业务逻辑层(service)+数据访问层(dal)
-使用hertz + mysql + redis
+使用hertz + mysql + redis  
 结构图
 ```
 npx -y tree-cli -l (2 or 3) -d --ignore '.git,.idea,node_modules'
@@ -46,3 +46,6 @@ Response {
   string error;
 }
 ```
+
+## 四、redis
+做了一半redis读优化，还没做写优化
